@@ -209,7 +209,7 @@ body.measuring .note { display: none; }
     <textarea id="csvBox" readonly hidden aria-label="CSV"></textarea>
     <p class="note">記録はこの端末のブラウザにだけ保存され，ネットには送られません．終わったら「CSVを保存」か「CSVをコピー」で取り出してください．</p>
   </section>
-  <p class="ver">eスポーツ反射測定（植田研究室）　v1.2</p>
+  <p class="ver"><span id="offlineState"></span>eスポーツ反射測定（植田研究室）　v1.3</p>
 </div>
 
 <script>
@@ -512,8 +512,15 @@ body.measuring .note { display: none; }
   });
 
   // ---- ネットなしで起動するための準備（Webサーバーに置いたときだけ働く） ----
+  // 画面下に「ネットなしで使える状態か」を表示する
+  function showOffline(text) { $('offlineState').textContent = text ? text + '　' : ''; }
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    showOffline('オフライン：準備中（ネットにつないだまま，少し待ってください）');
+    navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => showOffline('オフライン：使えません'));
+    navigator.serviceWorker.ready
+      .then(() => caches.keys())
+      .then((ks) => { if (ks.some((k) => k.indexOf('sokutei-') === 0)) showOffline('オフライン：準備完了'); })
+      .catch(() => {});
   }
 
   resetRun(); drawRecords();
