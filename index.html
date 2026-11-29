@@ -50,7 +50,9 @@ h1 { margin: 0; font-size: 28px; color: var(--blue); text-wrap: balance; }
 .settings { background: var(--surface); border: 2px solid var(--line); border-radius: 14px; padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: flex-end; }
 .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .field label, .field .lbl { font-size: 15px; color: var(--muted); font-weight: 700; }
-input[type=text] { font: inherit; font-size: 22px; padding: 8px 12px; width: 9em; max-width: 100%; border: 2px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); }
+input[type=text], input[type=password], input[type=url] { font: inherit; font-size: 22px; padding: 8px 12px; width: 9em; max-width: 100%; border: 2px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); }
+#pname { width: 10em; }
+#place { width: 11em; }
 .seg { display: flex; border: 2px solid var(--blue); border-radius: 10px; overflow: hidden; }
 .seg button { font: inherit; font-size: 20px; font-weight: 700; padding: 8px 16px; border: 0; background: var(--surface); color: var(--blue); cursor: pointer; min-height: 48px; }
 .seg button + button { border-left: 2px solid var(--blue); }
@@ -64,7 +66,7 @@ input[type=text] { font: inherit; font-size: 22px; padding: 8px 12px; width: 9em
 .stepper button { font: inherit; font-size: 24px; font-weight: 700; width: 48px; height: 48px; border-radius: 10px; border: 2px solid var(--blue); background: var(--surface); color: var(--blue); cursor: pointer; }
 .stepper output { font-size: 24px; font-weight: 700; min-width: 2.6em; text-align: center; font-variant-numeric: tabular-nums; }
 button:disabled, input:disabled { opacity: .45; cursor: default; }
-button:focus-visible, input:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
 
 .stage { background: var(--surface); border: 2px solid var(--line); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
 .status { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
@@ -97,6 +99,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--orange); ou
 .actions { display: flex; gap: 12px; flex-wrap: wrap; }
 .btn { font: inherit; font-size: 22px; font-weight: 700; padding: 12px 22px; min-height: 56px; border-radius: 12px; border: 2px solid var(--blue); background: var(--blue); color: #FFFFFF; cursor: pointer; }
 .btn.ghost { background: var(--surface); color: var(--blue); }
+.btn.small { font-size: 18px; min-height: 48px; padding: 8px 16px; }
 #startBtn { flex: 1 1 12em; font-size: 26px; min-height: 64px; }
 
 .records { background: var(--surface); border: 2px solid var(--line); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
@@ -108,12 +111,24 @@ table { border-collapse: collapse; width: 100%; font-size: 18px; font-variant-nu
 th, td { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: left; white-space: nowrap; }
 th { font-size: 15px; color: var(--muted); }
 td.res { font-weight: 700; font-size: 20px; }
+td.kind-practice { color: var(--orange); font-weight: 700; }
+td.sent-no { color: var(--orange); font-weight: 700; }
+td.sent-yes { color: var(--green); }
 .del { font: inherit; font-size: 15px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); cursor: pointer; }
 .del.confirm { border-color: var(--orange); color: var(--orange); font-weight: 700; }
 .empty { color: var(--muted); margin: 0; }
 textarea { font: 15px/1.5 ui-monospace, monospace; width: 100%; min-height: 110px; border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: var(--bg); color: var(--ink); }
 .note { font-size: 15px; color: var(--muted); margin: 0; }
 .ver { text-align: right; font-size: 14px; color: var(--muted); margin: 0; }
+
+.sendbox { background: var(--surface); border: 2px solid var(--line); border-radius: 14px; padding: 12px 16px; }
+.sendbox summary { font-size: 18px; font-weight: 700; cursor: pointer; color: var(--blue); }
+.sendbody { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.sendbody input[type=password], .sendbody input[type=url] { width: 100%; font-size: 16px; }
+.chk { display: flex; align-items: center; gap: 10px; font-size: 18px; }
+.chk input { width: 24px; height: 24px; }
+.sendbody .btns { display: flex; gap: 10px; flex-wrap: wrap; }
+#sendState { font-weight: 700; color: var(--ink); }
 
 /* 測定中は測定画面だけを画面いっぱいに固定し，ページが動かないようにする */
 body.measuring { overflow: hidden; overscroll-behavior: none; }
@@ -149,6 +164,14 @@ body.measuring .note { display: none; }
       <input id="pid" type="text" inputmode="text" autocomplete="off" placeholder="例：A01">
     </div>
     <div class="field">
+      <label for="pname">氏名（任意）</label>
+      <input id="pname" type="text" autocomplete="off" placeholder="例：西九 太郎">
+    </div>
+    <div class="field">
+      <label for="place">測定場所</label>
+      <input id="place" type="text" autocomplete="off" placeholder="例：〇〇公民館">
+    </div>
+    <div class="field">
       <span class="lbl" id="phaseLbl">時期</span>
       <div class="seg" role="group" aria-labelledby="phaseLbl">
         <button type="button" id="phasePre" aria-pressed="true">事前</button>
@@ -166,7 +189,7 @@ body.measuring .note { display: none; }
       <span class="lbl" id="trialLbl">本番の試行回数</span>
       <div class="stepper" role="group" aria-labelledby="trialLbl">
         <button type="button" id="trialMinus" aria-label="1回減らす">−</button>
-        <output id="trialVal">1</output>
+        <output id="trialVal">5</output>
         <button type="button" id="trialPlus" aria-label="1回増やす">＋</button>
       </div>
     </div>
@@ -174,7 +197,7 @@ body.measuring .note { display: none; }
 
   <section class="stage" id="stage" aria-live="polite">
     <div class="status">
-      <span class="badge practice" id="badge">練習（記録しません）</span>
+      <span class="badge practice" id="badge">練習</span>
       <span class="timer" id="timer">5.0 秒</span>
       <button type="button" class="stop" id="stopBtn" hidden>中止</button>
     </div>
@@ -188,33 +211,54 @@ body.measuring .note { display: none; }
       <span class="big" id="count">0</span>
       <span class="msg" id="msg">「はじめ」を押してください</span>
     </button>
-    <p class="note" id="stageNote">本番の結果だけが下の記録に残ります．指以外が触れた，途中で止まったときは「やり直す」．</p>
+    <p class="note" id="stageNote">練習も本番も下の記録に残ります（「区分」で見分けます）．指以外が触れた，途中で止まったときは「やり直す」．</p>
   </section>
 
-  <section class="records" aria-label="本番の記録">
+  <section class="records" aria-label="記録">
     <div class="records-head">
-      <h2>本番の記録</h2>
+      <h2>記録</h2>
       <div class="btns">
         <button type="button" class="btn ghost" id="copyBtn">CSVをコピー</button>
         <button type="button" class="btn ghost" id="saveBtn">CSVを保存</button>
       </div>
     </div>
-    <p class="empty" id="empty">まだ記録はありません．本番を行うと，ID・時期・結果がここに残ります．</p>
+    <p class="empty" id="empty">まだ記録はありません．練習や本番を行うと，ID・時期・区分・結果がここに残ります．</p>
     <div class="tablewrap" id="tableWrap" hidden>
       <table>
-        <thead><tr><th>ID</th><th>時期</th><th>種目</th><th>結果</th><th>日時</th><th></th></tr></thead>
+        <thead><tr><th>ID</th><th>氏名</th><th>時期</th><th>種目</th><th>区分</th><th>結果</th><th>日時</th><th>送信</th><th></th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
     </div>
     <textarea id="csvBox" readonly hidden aria-label="CSV"></textarea>
-    <p class="note">記録はこの端末のブラウザにだけ保存され，ネットには送られません．終わったら「CSVを保存」か「CSVをコピー」で取り出してください．</p>
+    <p class="note">記録はこの端末のブラウザに保存されます．スプレッドシートへの自動送信を設定していなければ，ネットには送られません．終わったら「CSVを保存」か「CSVをコピー」で取り出してください．</p>
   </section>
-  <p class="ver"><span id="offlineState"></span>eスポーツ反射測定（植田研究室）　v1.3</p>
+
+  <details class="sendbox" id="sendBox">
+    <summary>スプレッドシートへの自動送信（任意）</summary>
+    <div class="sendbody">
+      <div class="field">
+        <label for="flowUrl">送信先URL（Google Apps Script の「ウェブアプリ」のURL）</label>
+        <input id="flowUrl" type="password" autocomplete="off" spellcheck="false" placeholder="https://…">
+      </div>
+      <label class="chk"><input type="checkbox" id="autoSend"> 記録するたびに自動で送る（ネットがないときは，つながったときに送る）</label>
+      <label class="chk"><input type="checkbox" id="sendName"> 氏名も送る</label>
+      <div class="btns">
+        <button type="button" class="btn ghost small" id="testSendBtn">テスト送信</button>
+        <button type="button" class="btn ghost small" id="sendAllBtn">未送信を送る</button>
+      </div>
+      <p class="note" id="sendState"></p>
+      <p class="note">送信先URLはこの端末の中にだけ保存され，公開しているアプリのファイルには含まれません．端末ごとに一度入力してください．</p>
+    </div>
+  </details>
+
+  <p class="ver"><span id="offlineState"></span>eスポーツ反射測定（植田研究室）　v1.6</p>
 </div>
 
 <script>
 (function () {
-  const KEY = 'finger-tapping-records-v2', OLD_KEY = 'finger-tapping-records-v1', SET_KEY = 'finger-tapping-settings-v1';
+  const APP_VERSION = 'v1.6';
+  const KEY = 'finger-tapping-records-v2', OLD_KEY = 'finger-tapping-records-v1', SET_KEY = 'finger-tapping-settings-v2';
+  const RT_DEFAULT_TRIALS = 5;          // 反応時間の本番の試行回数（初期値）
   const RT_MIN = 2000, RT_MAX = 5000;   // 丸が出るまでの待ち時間（ミリ秒，ランダム）
   const RT_TIMEOUT = 3000;              // 丸が出てからこの時間タッチがなければ「反応なし」としてやり直し
   const RT_GAP = 1500, RT_GAP_ERR = 2200; // 次の試行までの間
@@ -224,23 +268,28 @@ body.measuring .note { display: none; }
   let tab = 'tap', phase = '事前', mode = 'practice', state = 'ready';
   let count = 0, t0 = 0, raf = 0, endTimer = 0, cdTimer = 0, waitTimer = 0, missTimer = 0, gapTimer = 0;
   let wakeLock = null, audio = null, rt = null;
+  const newUid = (t) => 'R' + (t || Date.now()).toString(36) + Math.random().toString(36).slice(2, 7);
   let settings = loadSettings();
   let records = loadRecords();
 
   // ---- 保存 ----
   function loadSettings() {
-    try { return Object.assign({ rtTrials: 1 }, JSON.parse(localStorage.getItem(SET_KEY) || '{}')); } catch (e) { return { rtTrials: 1 }; }
+    const base = { rtTrials: RT_DEFAULT_TRIALS, place: '', flowUrl: '', autoSend: false, sendName: false };
+    try { return Object.assign(base, JSON.parse(localStorage.getItem(SET_KEY) || '{}')); } catch (e) { return base; }
   }
   function saveSettings() { try { localStorage.setItem(SET_KEY, JSON.stringify(settings)); } catch (e) {} }
   function loadRecords() {
+    let list = [];
     try {
       const cur = localStorage.getItem(KEY);
-      if (cur) return JSON.parse(cur);
-      // 前の版（指トントンのみ）の記録を引き継ぐ
-      const old = JSON.parse(localStorage.getItem(OLD_KEY) || '[]').map((r) => Object.assign({ type: 'tap' }, r));
-      if (old.length) localStorage.setItem(KEY, JSON.stringify(old));
-      return old;
-    } catch (e) { return []; }
+      if (cur) list = JSON.parse(cur);
+      else list = JSON.parse(localStorage.getItem(OLD_KEY) || '[]').map((r) => Object.assign({ type: 'tap' }, r)); // 最初の版の記録を引き継ぐ
+    } catch (e) { list = []; }
+    // 前の版の記録には記録番号がないので付ける（Excel側で重複を見分けるため）
+    let changed = false;
+    list.forEach((r) => { if (!r.uid) { r.uid = newUid(Date.parse(r.at)); changed = true; } });
+    if (changed) { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {} }
+    return list;
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(records)); } catch (e) {} }
 
@@ -248,6 +297,8 @@ body.measuring .note { display: none; }
   const tapDur = () => (mode === 'main' ? 10 : 5);
   const rtTrials = () => (mode === 'main' ? settings.rtTrials : 1);
   const secText = (ms) => (ms / 1000).toFixed(2) + '秒';
+  const kindNow = () => (mode === 'main' ? 'main' : 'practice');
+  const who = () => ({ id: $('pid').value.trim(), name: $('pname').value.trim(), place: $('place').value.trim() });
 
   function beep(freq, ms) {
     try {
@@ -274,9 +325,9 @@ body.measuring .note { display: none; }
     const busy = BUSY.includes(state);
     $('pad').className = state;
     $('stage').classList.toggle('practice-run', mode === 'practice');
-    $('badge').textContent = mode === 'practice' ? '練習（記録しません）' : '本番（記録します）';
+    $('badge').textContent = mode === 'practice' ? '練習' : '本番';
     $('badge').className = 'badge' + (mode === 'practice' ? ' practice' : '');
-    ['tabTap', 'tabRt', 'phasePre', 'phasePost', 'modePractice', 'modeMain', 'trialMinus', 'trialPlus', 'pid'].forEach((id) => { $(id).disabled = busy; });
+    ['tabTap', 'tabRt', 'phasePre', 'phasePost', 'modePractice', 'modeMain', 'trialMinus', 'trialPlus', 'pid', 'pname', 'place'].forEach((id) => { $(id).disabled = busy; });
     $('startBtn').disabled = busy;
     document.body.classList.toggle('measuring', state !== 'ready');
     $('stopBtn').hidden = !busy;
@@ -308,9 +359,17 @@ body.measuring .note { display: none; }
   }
 
   function start() {
-    if (mode === 'main' && !$('pid').value.trim()) { $('msg').textContent = '先に参加者IDを入れてください'; $('pid').focus(); return; }
+    // 練習も記録に残すので，練習でもIDを先に入れる（氏名は任意）
+    if (!$('pid').value.trim()) { $('msg').textContent = '先に参加者IDを入れてください'; $('pid').focus(); return; }
     clearAll(); requestWake();
     if (tab === 'tap') startTap(); else startRt();
+  }
+
+  function addRecord(r) {
+    const w = who();
+    records.push(Object.assign({ uid: newUid(), id: w.id, name: w.name, place: w.place, phase, kind: kindNow(), at: new Date().toISOString(), sent: false }, r));
+    save(); drawRecords();
+    if (settings.autoSend && settings.flowUrl) sendPending();
   }
 
   // ---- 指トントン ----
@@ -337,13 +396,8 @@ body.measuring .note { display: none; }
   }
   function finishTap() {
     clearAll(); setTimer(0); state = 'done'; beep(520, 400);
-    if (mode === 'main') {
-      records.push({ type: 'tap', id: $('pid').value.trim(), phase, count, sec: 10, at: new Date().toISOString() });
-      save(); drawRecords();
-      $('msg').textContent = 'おわり　' + count + '回（記録しました）';
-    } else {
-      $('msg').textContent = 'おわり　' + count + '回（練習）';
-    }
+    addRecord({ type: 'tap', count, sec: tapDur() });
+    $('msg').textContent = 'おわり　' + count + '回（' + (mode === 'main' ? '本番' : '練習') + '・記録しました）';
     render(); releaseWake();
   }
 
@@ -402,13 +456,8 @@ body.measuring .note { display: none; }
     clearAll(); state = 'done'; beep(520, 400);
     const s = stats(rt.rts);
     const label = rt.n > 1 ? '平均 ' : '';
-    if (mode === 'main') {
-      records.push({ type: 'rt', id: $('pid').value.trim(), phase, trials: rt.n, rts: rt.rts.slice(), mean: s.mean, median: s.median, best: s.best, flying: rt.flying, miss: rt.miss, at: new Date().toISOString() });
-      save(); drawRecords();
-      $('msg').textContent = 'おわり　' + label + s.mean + 'ミリ秒（記録しました）';
-    } else {
-      $('msg').textContent = 'おわり　' + label + s.mean + 'ミリ秒（練習）';
-    }
+    addRecord({ type: 'rt', trials: rt.n, rts: rt.rts.slice(), mean: s.mean, median: s.median, best: s.best, flying: rt.flying, miss: rt.miss });
+    $('msg').textContent = 'おわり　' + label + s.mean + 'ミリ秒（' + (mode === 'main' ? '本番' : '練習') + '・記録しました）';
     $('count').textContent = secText(s.mean);
     $('timer').textContent = '試行 ' + rt.n + ' / ' + rt.n;
     render(); releaseWake();
@@ -455,24 +504,28 @@ body.measuring .note { display: none; }
   }
   $('trialMinus').addEventListener('click', () => stepTrials(-1));
   $('trialPlus').addEventListener('click', () => stepTrials(1));
+  // 測定場所は会場が同じ日が多いので，端末に覚えておく
+  $('place').value = settings.place || '';
+  $('place').addEventListener('input', () => { settings.place = $('place').value.trim(); saveSettings(); });
 
   // ---- 記録 ----
   const p2 = (x) => String(x).padStart(2, '0');
-  function fmt(iso) {
+  function fmt(iso, withSec) {
     const d = new Date(iso);
-    return d.getFullYear() + '/' + p2(d.getMonth() + 1) + '/' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
+    return d.getFullYear() + '/' + p2(d.getMonth() + 1) + '/' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + (withSec ? ':' + p2(d.getSeconds()) : '');
   }
   const typeName = (r) => (r.type === 'rt' ? '反応時間' : '指トントン');
+  const kindName = (r) => (r.kind === 'practice' ? '練習' : '本番'); // 最初の版の記録（区分なし）は本番
   function resultText(r) {
     if (r.type === 'rt') return (r.trials > 1 ? '平均 ' : '') + r.mean + ' ms（' + r.trials + '回）';
-    return r.count + ' 回';
+    return r.count + ' 回' + (r.sec && r.sec !== 10 ? '（' + r.sec + '秒）' : '');
   }
   function csv() {
-    const esc = (v) => '"' + String(v).replace(/"/g, '""') + '"';
-    const head = 'ID,時期,種目,回数,秒,試行数,平均ms,中央値ms,最速ms,各試行ms,フライング,反応なし,日時';
+    const esc = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const head = 'ID,氏名,測定場所,時期,種目,区分,回数,秒,試行数,平均ms,中央値ms,最速ms,各試行ms,フライング,反応なし,日時,記録番号';
     return [head].concat(records.map((r) => (r.type === 'rt'
-      ? [esc(r.id), r.phase, typeName(r), '', '', r.trials, r.mean, r.median, r.best, esc(r.rts.join('/')), r.flying, r.miss, fmt(r.at)]
-      : [esc(r.id), r.phase, typeName(r), r.count, r.sec, '', '', '', '', '', '', '', fmt(r.at)]
+      ? [esc(r.id), esc(r.name), esc(r.place), r.phase, typeName(r), kindName(r), '', '', r.trials, r.mean, r.median, r.best, esc(r.rts.join('/')), r.flying, r.miss, fmt(r.at, true), r.uid]
+      : [esc(r.id), esc(r.name), esc(r.place), r.phase, typeName(r), kindName(r), r.count, r.sec, '', '', '', '', '', '', '', fmt(r.at, true), r.uid]
     ).join(','))).join('\n');
   }
   function drawRecords() {
@@ -480,14 +533,20 @@ body.measuring .note { display: none; }
     $('empty').hidden = records.length > 0; $('tableWrap').hidden = records.length === 0;
     records.slice().reverse().forEach((r) => {
       const tr = document.createElement('tr');
-      [r.id, r.phase, typeName(r)].forEach((v) => { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
+      [r.id, r.name || '', r.phase, typeName(r)].forEach((v) => { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
+      const tdk = document.createElement('td'); tdk.textContent = kindName(r); if (r.kind === 'practice') tdk.className = 'kind-practice'; tr.appendChild(tdk);
       const tdr = document.createElement('td'); tdr.className = 'res'; tdr.textContent = resultText(r); tr.appendChild(tdr);
       const tdt = document.createElement('td'); tdt.textContent = fmt(r.at); tr.appendChild(tdt);
+      const tds = document.createElement('td');
+      if (!settings.flowUrl) tds.textContent = '—';
+      else if (r.sent) { tds.textContent = '送信済'; tds.className = 'sent-yes'; }
+      else { tds.textContent = '未送信'; tds.className = 'sent-no'; }
+      tr.appendChild(tds);
       const tdd = document.createElement('td'); const b = document.createElement('button');
       b.type = 'button'; b.className = 'del'; b.textContent = '削除'; let armed = 0;
       b.addEventListener('click', () => {
         if (!armed) { b.textContent = 'もう一度押すと削除'; b.classList.add('confirm'); armed = setTimeout(() => { armed = 0; b.textContent = '削除'; b.classList.remove('confirm'); }, 3000); return; }
-        clearTimeout(armed); records = records.filter((x) => x !== r); save(); drawRecords();
+        clearTimeout(armed); records = records.filter((x) => x !== r); save(); drawRecords(); updateSendState();
       });
       tdd.appendChild(b); tr.appendChild(tdd); tbody.appendChild(tr);
     });
@@ -511,19 +570,107 @@ body.measuring .note { display: none; }
     } catch (e) { $('copyBtn').click(); }
   });
 
+  // ---- スプレッドシートへの自動送信（Google Apps Script のウェブアプリへ1記録ずつ送る．Power Automate のURLにも対応） ----
+  function toPayload(r) {
+    const isRt = r.type === 'rt';
+    return {
+      recordId: r.uid,
+      participantId: r.id,
+      name: settings.sendName ? (r.name || '') : '',
+      place: r.place || '',
+      phase: r.phase,
+      test: typeName(r),
+      kind: kindName(r),
+      taps: isRt ? null : r.count,
+      seconds: isRt ? null : r.sec,
+      trials: isRt ? r.trials : null,
+      meanMs: isRt ? r.mean : null,
+      medianMs: isRt ? r.median : null,
+      bestMs: isRt ? r.best : null,
+      trialsMs: isRt ? r.rts.join('/') : '',
+      falseStarts: isRt ? r.flying : null,
+      noResponse: isRt ? r.miss : null,
+      measuredAt: fmt(r.at, true),
+      appVersion: APP_VERSION
+    };
+  }
+  async function postJson(body) {
+    // Google Apps Script は事前確認（プリフライト）に応えないので，text/plain で送り，受け口側でJSONとして読む
+    const isGas = /script\.google(usercontent)?\.com/.test(settings.flowUrl);
+    const res = await fetch(settings.flowUrl, {
+      method: 'POST', redirect: 'follow',
+      headers: { 'Content-Type': isGas ? 'text/plain;charset=utf-8' : 'application/json' },
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) throw new Error('送信先が ' + res.status + ' を返しました');
+    if (isGas) {
+      // Apps Script はエラーでも 200 を返すことがあるので，受け口の返事（ok）まで確かめる
+      let j = null;
+      try { j = await res.json(); } catch (e) { j = null; }
+      if (!j || !j.ok) throw new Error(j && j.error ? j.error : '受け口の返事が読めません．デプロイの「アクセスできるユーザー」を確認してください');
+    }
+  }
+  function updateSendState(text) {
+    const n = records.filter((r) => !r.sent).length;
+    if (text) { $('sendState').textContent = text; return; }
+    if (!settings.flowUrl) { $('sendState').textContent = '送信先URLが未設定です．'; return; }
+    $('sendState').textContent = n ? '未送信 ' + n + ' 件' : 'すべて送信済みです．';
+  }
+  let sending = false;
+  async function sendPending() {
+    if (sending || !settings.flowUrl) return;
+    const pending = records.filter((r) => !r.sent);
+    if (!pending.length) { updateSendState(); return; }
+    if (!navigator.onLine) { updateSendState('ネットにつながっていません．未送信 ' + pending.length + ' 件（つながったら送ります）'); return; }
+    sending = true; let ok = 0, err = null;
+    for (const r of pending) {
+      try { await postJson(toPayload(r)); r.sent = true; ok += 1; save(); }
+      catch (e) { err = e; break; } // 1件失敗したら止めて，残りは次の機会に送る
+    }
+    sending = false; drawRecords();
+    const left = records.filter((r) => !r.sent).length;
+    if (err) updateSendState('送信できませんでした（' + (err.message || 'ネットまたは送信先の設定') + '）．送信済 ' + ok + ' 件，未送信 ' + left + ' 件');
+    else updateSendState(ok + ' 件を送信しました．' + (left ? '未送信 ' + left + ' 件' : 'すべて送信済みです．'));
+  }
+  $('flowUrl').value = settings.flowUrl || '';
+  $('autoSend').checked = !!settings.autoSend;
+  $('sendName').checked = !!settings.sendName;
+  $('flowUrl').addEventListener('change', () => { settings.flowUrl = $('flowUrl').value.trim(); saveSettings(); drawRecords(); updateSendState(); });
+  $('autoSend').addEventListener('change', () => { settings.autoSend = $('autoSend').checked; saveSettings(); if (settings.autoSend) sendPending(); });
+  $('sendName').addEventListener('change', () => { settings.sendName = $('sendName').checked; saveSettings(); });
+  $('sendAllBtn').addEventListener('click', () => { settings.flowUrl = $('flowUrl').value.trim(); saveSettings(); sendPending(); });
+  $('testSendBtn').addEventListener('click', async () => {
+    settings.flowUrl = $('flowUrl').value.trim(); saveSettings(); drawRecords();
+    if (!settings.flowUrl) { updateSendState('送信先URLを入れてください．'); return; }
+    updateSendState('テスト送信中…');
+    const test = { recordId: 'TEST-' + Date.now(), participantId: 'TEST', name: '', place: settings.place || '', phase: '事前', test: 'テスト送信', kind: '練習',
+      taps: null, seconds: null, trials: null, meanMs: null, medianMs: null, bestMs: null, trialsMs: '', falseStarts: null, noResponse: null,
+      measuredAt: fmt(new Date().toISOString(), true), appVersion: APP_VERSION };
+    try { await postJson(test); updateSendState('テスト送信に成功しました．スプレッドシートにIDが「TEST」の行が増えていれば設定完了です（確認後，その行は消してください）．'); }
+    catch (e) { updateSendState('テスト送信に失敗しました（' + (e.message || 'ネットまたは送信先の設定') + '）．'); }
+  });
+  window.addEventListener('online', () => { if (settings.autoSend) sendPending(); });
+
   // ---- ネットなしで起動するための準備（Webサーバーに置いたときだけ働く） ----
-  // 画面下に「ネットなしで使える状態か」を表示する
+  // 画面下に「ネットなしで使える状態か」を表示する．本当に使える状態のときだけ「準備完了」
   function showOffline(text) { $('offlineState').textContent = text ? text + '　' : ''; }
+  function checkOffline() {
+    const ctl = navigator.serviceWorker.controller;
+    if (!ctl) { showOffline('オフライン：準備中（ネットにつないだまま，アプリを閉じてもう一度開くと完了します）'); return; }
+    const page = new URL('index.html', ctl.scriptURL).href;
+    caches.match(page, { ignoreSearch: true, ignoreVary: true })
+      .then((r) => showOffline(r ? 'オフライン：準備完了' : 'オフライン：準備中（ネットにつないだまま，少し待ってから開き直してください）'))
+      .catch(() => showOffline(''));
+  }
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     showOffline('オフライン：準備中（ネットにつないだまま，少し待ってください）');
     navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => showOffline('オフライン：使えません'));
-    navigator.serviceWorker.ready
-      .then(() => caches.keys())
-      .then((ks) => { if (ks.some((k) => k.indexOf('sokutei-') === 0)) showOffline('オフライン：準備完了'); })
-      .catch(() => {});
+    navigator.serviceWorker.ready.then(() => setTimeout(checkOffline, 500)).catch(() => {});
+    navigator.serviceWorker.addEventListener('controllerchange', () => setTimeout(checkOffline, 500));
   }
 
-  resetRun(); drawRecords();
+  resetRun(); drawRecords(); updateSendState();
+  if (settings.autoSend && settings.flowUrl) sendPending();
 })();
 </script>
 </body>
