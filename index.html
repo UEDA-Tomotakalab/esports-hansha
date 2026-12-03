@@ -40,7 +40,7 @@ body {
 [hidden] { display: none !important; }
 .wrap { max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
 h1 { margin: 0; font-size: 28px; color: var(--blue); text-wrap: balance; }
-.sub { margin: 4px 0 0; color: var(--muted); font-size: 17px; }
+.sub { margin: 8px 0 0; color: var(--ink); font-size: clamp(22px, 3.2vw, 30px); font-weight: 700; line-height: 1.5; }
 
 .tabs { display: flex; border: 2px solid var(--ink); border-radius: 14px; overflow: hidden; background: var(--surface); }
 .tabs button { flex: 1; font: inherit; font-size: 24px; font-weight: 700; padding: 12px 10px; min-height: 60px; border: 0; background: var(--surface); color: var(--ink); cursor: pointer; }
@@ -251,12 +251,12 @@ body.measuring .note { display: none; }
     </div>
   </details>
 
-  <p class="ver"><span id="offlineState"></span>eスポーツ反射測定（植田研究室）　v1.6</p>
+  <p class="ver"><span id="offlineState"></span>eスポーツ反射測定（植田研究室）　v1.7</p>
 </div>
 
 <script>
 (function () {
-  const APP_VERSION = 'v1.6';
+  const APP_VERSION = 'v1.7';
   const KEY = 'finger-tapping-records-v2', OLD_KEY = 'finger-tapping-records-v1', SET_KEY = 'finger-tapping-settings-v2';
   const RT_DEFAULT_TRIALS = 5;          // 反応時間の本番の試行回数（初期値）
   const RT_MIN = 2000, RT_MAX = 5000;   // 丸が出るまでの待ち時間（ミリ秒，ランダム）
@@ -520,12 +520,15 @@ body.measuring .note { display: none; }
     if (r.type === 'rt') return (r.trials > 1 ? '平均 ' : '') + r.mean + ' ms（' + r.trials + '回）';
     return r.count + ' 回' + (r.sec && r.sec !== 10 ? '（' + r.sec + '秒）' : '');
   }
+  const MAX_TRIALS = 10; // 試行回数の上限．CSVには試行1〜10の列を必ず作る（空欄は実施していない試行）
+  const trialCols = (r) => Array.from({ length: MAX_TRIALS }, (_, i) => (r.type === 'rt' && r.rts[i] != null ? r.rts[i] : ''));
   function csv() {
     const esc = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-    const head = 'ID,氏名,測定場所,時期,種目,区分,回数,秒,試行数,平均ms,中央値ms,最速ms,各試行ms,フライング,反応なし,日時,記録番号';
+    const trialHead = Array.from({ length: MAX_TRIALS }, (_, i) => '試行' + (i + 1) + 'ms').join(',');
+    const head = 'ID,氏名,測定場所,時期,種目,区分,回数,秒,試行数,平均ms,中央値ms,最速ms,' + trialHead + ',フライング,反応なし,日時,記録番号';
     return [head].concat(records.map((r) => (r.type === 'rt'
-      ? [esc(r.id), esc(r.name), esc(r.place), r.phase, typeName(r), kindName(r), '', '', r.trials, r.mean, r.median, r.best, esc(r.rts.join('/')), r.flying, r.miss, fmt(r.at, true), r.uid]
-      : [esc(r.id), esc(r.name), esc(r.place), r.phase, typeName(r), kindName(r), r.count, r.sec, '', '', '', '', '', '', '', fmt(r.at, true), r.uid]
+      ? [esc(r.id), esc(r.name), esc(r.place), r.phase, typeName(r), kindName(r), '', '', r.trials, r.mean, r.median, r.best].concat(trialCols(r), [r.flying, r.miss, fmt(r.at, true), r.uid])
+      : [esc(r.id), esc(r.name), esc(r.place), r.phase, typeName(r), kindName(r), r.count, r.sec, '', '', '', ''].concat(trialCols(r), ['', '', fmt(r.at, true), r.uid])
     ).join(','))).join('\n');
   }
   function drawRecords() {
@@ -591,7 +594,8 @@ body.measuring .note { display: none; }
       falseStarts: isRt ? r.flying : null,
       noResponse: isRt ? r.miss : null,
       measuredAt: fmt(r.at, true),
-      appVersion: APP_VERSION
+      appVersion: APP_VERSION,
+      ...Object.fromEntries(trialCols(r).map((v, i) => ['rt' + (i + 1), v === '' ? null : v]))
     };
   }
   async function postJson(body) {
