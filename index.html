@@ -97,14 +97,14 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px 
 #pad .trials { display: none; flex-wrap: wrap; justify-content: center; gap: 10px 40px; width: min(100%, 900px); font-size: clamp(22px, 3.4vw, 30px); font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
 #pad.done .trials:not(:empty) { display: flex; }
 #pad .trials span { white-space: nowrap; }
-/* 左右交互トントン：左右どちらが押されたかを光らせる */
-#pad .lr { display: none; gap: clamp(24px, 8vw, 120px); }
-.stage[data-test=alt] #pad .lr { display: flex; }
-#pad .lr span { font-size: clamp(26px, 4vw, 40px); font-weight: 700; min-width: 3.2em; text-align: center; padding: 8px 18px; border: 3px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--muted); }
+/* 左右トントン：画面の左右の端に大きな丸．たたかれた丸を光らせる（緑＝数えた，橙＝同じ側が続いた） */
+#pad { position: relative; overflow: hidden; }
+#pad .lr { display: none; position: absolute; inset: 0; pointer-events: none; }
+.stage[data-test=alt] #pad .lr { display: block; }
+#pad .lr span { position: absolute; top: 50%; width: var(--tgtD, 280px); height: var(--tgtD, 280px); margin-top: calc(var(--tgtD, 280px) / -2); border-radius: 50%; border: 6px solid var(--blue); background: rgba(255, 255, 255, .85); color: var(--blue); display: flex; align-items: center; justify-content: center; font-size: clamp(32px, 5vw, 56px); font-weight: 700; }
 #pad .lr span.on { border-color: var(--green); background: #D6EBDA; color: var(--green); }
 #pad .lr span.ng { border-color: var(--orange); background: var(--orange-soft); color: var(--orange); }
-/* 画面で左右交互：真ん中に区切り線 */
-.stage[data-test=alt][data-input=screen] #pad { background-image: linear-gradient(to right, transparent calc(50% - 2px), var(--line) calc(50% - 2px), var(--line) calc(50% + 2px), transparent calc(50% + 2px)); }
+.stage[data-test=alt] #pad .big, .stage[data-test=alt] #pad .msg { position: relative; z-index: 1; max-width: calc(100% - 2 * var(--tgtD, 280px) - 64px); }
 .whostatus { width: 100%; margin: 0; font-size: 18px; font-weight: 700; color: var(--ink); }
 .whostatus .done { color: var(--green); }
 .whostatus .todo { color: var(--muted); font-weight: 400; }
@@ -177,6 +177,7 @@ body.measuring .note { display: none; }
   <div class="tabs" role="tablist" aria-label="測定の種類">
     <button type="button" role="tab" id="tabRt" aria-selected="true">反応時間</button>
     <button type="button" role="tab" id="tabTap" aria-selected="false">トントン</button>
+    <button type="button" role="tab" id="tabAlt" aria-selected="false">左右トントン</button>
   </div>
 
   <section class="settings" aria-label="検者の設定">
@@ -208,20 +209,6 @@ body.measuring .note { display: none; }
       <div class="seg mode" role="group" aria-labelledby="modeLbl">
         <button type="button" id="modePractice" data-mode="practice" aria-pressed="true">練習 5秒</button>
         <button type="button" id="modeMain" data-mode="main" aria-pressed="false">本番 10秒</button>
-      </div>
-    </div>
-    <div class="field" id="methodField" hidden>
-      <span class="lbl" id="methodLbl">トントンのやり方</span>
-      <div class="seg" role="group" aria-labelledby="methodLbl">
-        <button type="button" id="mAlt" aria-pressed="true">左右交互</button>
-        <button type="button" id="mFinger" aria-pressed="false">指（画面）</button>
-      </div>
-    </div>
-    <div class="field" id="inputField">
-      <span class="lbl" id="inputLbl">入力</span>
-      <div class="seg" role="group" aria-labelledby="inputLbl">
-        <button type="button" id="inSwitch" aria-pressed="true">ボタン</button>
-        <button type="button" id="inScreen" aria-pressed="false">画面</button>
       </div>
     </div>
     <div class="field" id="trialField" hidden>
@@ -298,12 +285,12 @@ body.measuring .note { display: none; }
     </div>
   </details>
 
-  <p class="ver"><span id="offlineState"></span>eスポーツ反射測定（植田研究室）　v1.9</p>
+  <p class="ver"><span id="offlineState"></span>eスポーツ反射測定（植田研究室）　v2.1</p>
 </div>
 
 <script>
 (function () {
-  const APP_VERSION = 'v1.9';
+  const APP_VERSION = 'v2.1';
   const KEY = 'finger-tapping-records-v2', OLD_KEY = 'finger-tapping-records-v1', SET_KEY = 'finger-tapping-settings-v2';
   const RT_DEFAULT_TRIALS = 5;          // 反応時間の本番の試行回数（初期値）
   const RT_MIN = 2000, RT_MAX = 5000;   // 丸が出るまでの待ち時間（ミリ秒，ランダム）
@@ -377,14 +364,10 @@ body.measuring .note { display: none; }
     const shownKind = state === 'done' ? lastKind : mode;
     $('badge').textContent = phase + '・' + (shownKind === 'practice' ? '練習' : '本番');
     $('badge').className = 'badge' + (shownKind === 'practice' ? ' practice' : '');
-    ['tabTap', 'tabRt', 'phasePre', 'phasePost', 'modePractice', 'modeMain', 'trialMinus', 'trialPlus', 'pid', 'pname', 'place', 'nextBtn', 'mAlt', 'mFinger', 'inSwitch', 'inScreen'].forEach((id) => { $(id).disabled = busy; });
+    ['tabRt', 'tabTap', 'tabAlt', 'phasePre', 'phasePost', 'modePractice', 'modeMain', 'trialMinus', 'trialPlus', 'pid', 'pname', 'place', 'nextBtn'].forEach((id) => { $(id).disabled = busy; });
     const type = currentType();
     $('stage').dataset.test = type;
-    $('stage').dataset.input = usesSwitch() ? 'switch' : 'screen';
-    $('methodField').hidden = tab !== 'tap';
-    $('inputField').hidden = type === 'tap'; // 指トントンは画面だけ
-    setPressed(['mAlt', 'mFinger'], settings.tapMethod === 'alt' ? 'mAlt' : 'mFinger');
-    setPressed(['inSwitch', 'inScreen'], settings.inputMethod === 'switch' ? 'inSwitch' : 'inScreen');
+    if (type === 'alt') requestAnimationFrame(placeTargets);
     $('startBtn').disabled = busy;
     document.body.classList.toggle('measuring', state !== 'ready');
     $('stopBtn').hidden = !busy;
@@ -394,13 +377,13 @@ body.measuring .note { display: none; }
       : (mode === 'main' ? '本番をはじめる' : '練習をはじめる');
     $('resetBtn').textContent = state === 'done' ? '閉じる' : 'やり直す';
     $('trialField').hidden = tab !== 'rt';
-    $('bar').hidden = tab !== 'tap';
+    $('bar').hidden = tab === 'rt';
     $('trialVal').textContent = settings.rtTrials + '回';
-    $('modePractice').textContent = tab === 'tap' ? '練習 5秒' : '練習 1回';
-    $('modeMain').textContent = tab === 'tap' ? '本番 10秒' : '本番 ' + settings.rtTrials + '回';
-    $('sub').textContent = type === 'tap' ? '10秒間，人差し指でできるだけ速くたたいた回数を数えます．'
-      : type === 'alt' ? (usesSwitch() ? '10秒間，左右のボタンをできるだけ速く，交互にたたきます．' : '10秒間，画面の左半分と右半分をできるだけ速く，交互にたたきます．')
-      : (usesSwitch() ? '2〜5秒後に画面の中央に赤い丸が出たら，すぐにボタンを押します．その速さを測ります．' : '2〜5秒後に画面の中央に赤い丸が出たら，すぐに画面のどこかをタッチ．その速さを測ります．');
+    $('modePractice').textContent = tab !== 'rt' ? '練習 5秒' : '練習 1回';
+    $('modeMain').textContent = tab !== 'rt' ? '本番 10秒' : '本番 ' + settings.rtTrials + '回';
+    $('sub').textContent = type === 'tap' ? '10秒間，画面をできるだけ速くたたいた回数を数えます．'
+      : type === 'alt' ? '10秒間，左右の丸を，できるだけ速く交互にたたきます．'
+      : '2〜5秒後に画面の中央に赤い丸が出たら，すぐに画面をタッチします．その速さを測ります．';
   }
 
   function setTimer(left) {
@@ -412,7 +395,7 @@ body.measuring .note { display: none; }
     clearAll(); releaseWake();
     state = 'ready'; count = 0; rt = null; dupArmed = false;
     $('trialList').textContent = '';
-    if (tab === 'tap') { setTimer(tapDur()); $('count').textContent = '0'; }
+    if (tab !== 'rt') { setTimer(tapDur()); $('count').textContent = '0'; }
     else { $('timer').textContent = '全 ' + rtTrials() + ' 回'; $('count').textContent = ''; }
     $('msg').textContent = text || ('「' + (mode === 'main' ? '本番' : '練習') + 'をはじめる」を押してください');
     render();
@@ -427,11 +410,11 @@ body.measuring .note { display: none; }
       $('msg').textContent = 'この人の「' + phase + '」の本番はもう記録されています．' + (phase === '事前' ? '「事後」ではありませんか？' : '') + 'もう一度測るときは「もう一度測る」を押してください';
       return;
     }
-    dupArmed = false; $('trialList').textContent = '';
+    dupArmed = false; $('trialList').textContent = ''; usedTouch = false; usedKey = false;
     // ボタン（キーボード入力）が画面のボタンを押してしまわないよう，選択を外す
     try { document.activeElement && document.activeElement.blur && document.activeElement.blur(); } catch (e) {}
     clearAll(); requestWake();
-    if (tab === 'tap') startTap(); else startRt();
+    if (tab === 'rt') startRt(); else startTap();
   }
 
   // 練習が終わったら，自動で本番に切り替える
@@ -440,8 +423,10 @@ body.measuring .note { display: none; }
     if (mode === 'practice') { mode = 'main'; setPressed(['modePractice', 'modeMain'], 'modeMain'); }
   }
   // 今の検査の種類：rt＝反応時間，alt＝左右交互トントン，tap＝指トントン
-  function currentType() { return tab === 'rt' ? 'rt' : (settings.tapMethod === 'alt' ? 'alt' : 'tap'); }
-  function usesSwitch() { return currentType() !== 'tap' && settings.inputMethod === 'switch'; }
+  function currentType() { return tab; }
+  // タッチとボタンのどちらでも受け付ける．どちらを使ったかを記録に残す
+  let usedTouch = false, usedKey = false;
+  function inputUsed() { return usedKey && usedTouch ? 'both' : usedKey ? 'switch' : 'screen'; }
   function hasMain(id, ph, t) { return records.some((r) => r.id === id && r.phase === ph && r.type === t && r.kind !== 'practice'); }
 
   function addRecord(r) {
@@ -465,7 +450,7 @@ body.measuring .note { display: none; }
   const DEBOUNCE_MS = 40; // ボタンの接点が震えて1回が2回に数えられるのを防ぐ
   function goTap() {
     state = 'running'; count = 0; $('count').textContent = '0'; render();
-    lastSide = null; sameCount = 0; lastHit = { L: 0, R: 0 };
+    lastSide = null; sameCount = 0; lastHit = { L: 0, R: 0 }; outCount = 0;
     $('msg').textContent = 'はじめ！ できるだけ速く'; beep(990, 250);
     t0 = performance.now();
     const tick = () => {
@@ -480,17 +465,40 @@ body.measuring .note { display: none; }
     clearAll(); setTimer(0); state = 'done'; beep(520, 400);
     const type = currentType();
     addRecord(type === 'alt'
-      ? { type: 'alt', count, sec: tapDur(), same: sameCount, input: usesSwitch() ? 'switch' : 'screen' }
-      : { type: 'tap', count, sec: tapDur(), input: 'screen' });
+      ? { type: 'alt', count, sec: tapDur(), same: sameCount, out: outCount, input: inputUsed() }
+      : { type: 'tap', count, sec: tapDur(), input: inputUsed() });
     const wasPractice = mode === 'practice';
     afterFinish();
-    $('msg').textContent = 'おわり　' + count + '回' + (type === 'alt' && sameCount ? '（同じボタン ' + sameCount + '回）' : '') + '（' + (wasPractice ? '練習・記録しました．次は本番です' : '本番・記録しました') + '）';
+    $('msg').textContent = 'おわり　' + count + '回' + (type === 'alt' && sameCount ? '（同じ側 ' + sameCount + '回）' : '') + (type === 'alt' && outCount ? '（はずれ ' + outCount + '回）' : '') + '（' + (wasPractice ? '練習・記録しました．次は本番です' : '本番・記録しました') + '）';
     render(); releaseWake();
   }
   // 左右交互：前と違う側を押したときだけ数える．同じ側が続いたら「同じボタン」として数えるだけ
   function flashSide(side, ok) {
     const el = $(side === 'L' ? 'lrL' : 'lrR'); el.classList.remove('on', 'ng'); el.classList.add(ok ? 'on' : 'ng');
     setTimeout(() => el.classList.remove('on', 'ng'), 120);
+  }
+  // 丸の大きさと位置：丸は大きめ（最大280px＝無印iPadで約5.4cm）で，左右の端いっぱいに置いて間隔を広くとる
+  const TGT_MAX = 280, TGT_EDGE = 16, TGT_SLOP = 24; // TGT_SLOP：丸の少し外側まで当たりにする
+  function placeTargets() {
+    const pad = $('pad'), w = pad.clientWidth, h = pad.clientHeight;
+    if (!w) return;
+    const d = Math.round(Math.min(TGT_MAX, w * 0.3, h - 24));
+    pad.style.setProperty('--tgtD', d + 'px');
+    $('lrL').style.left = TGT_EDGE + 'px';
+    $('lrR').style.left = (w - TGT_EDGE - d) + 'px';
+  }
+  function sideAt(x, y) {
+    for (const [id, side] of [['lrL', 'L'], ['lrR', 'R']]) {
+      const r = $(id).getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      if (Math.hypot(x - cx, y - cy) <= r.width / 2 + TGT_SLOP) return side;
+    }
+    return null;
+  }
+  let outCount = 0; // 丸の外をたたいた回数（数えない）
+  window.addEventListener('resize', () => requestAnimationFrame(placeTargets));
+  function tapHit() {
+    count += 1; $('count').textContent = String(count);
+    const pad = $('pad'); pad.classList.add('hit'); setTimeout(() => pad.classList.remove('hit'), 60);
   }
   function altHit(side, ts) {
     const now = performance.now();
@@ -511,7 +519,7 @@ body.measuring .note { display: none; }
     state = 'waiting'; render();
     $('timer').textContent = '試行 ' + (rt.idx + 1) + ' / ' + rt.n;
     $('count').textContent = '';
-    $('msg').textContent = usesSwitch() ? '赤い丸が出たら，すぐにボタンを押す' : '赤い丸が出たら，すぐにタッチ';
+    $('msg').textContent = '赤い丸が出たら，すぐにタッチ';
     waitTimer = setTimeout(showDot, RT_MIN + Math.random() * (RT_MAX - RT_MIN));
   }
   function showDot() {
@@ -528,12 +536,12 @@ body.measuring .note { display: none; }
   }
   function onMiss() {
     rt.miss += 1;
-    feedback('', (usesSwitch() ? 'ボタンが押されませんでした' : 'タッチがありませんでした') + '．もう一度', RT_GAP_ERR);
+    feedback('', '反応がありませんでした．もう一度', RT_GAP_ERR);
   }
   function onRtTouch(e) {
     if (state === 'waiting') {
       clearTimeout(waitTimer); rt.flying += 1;
-      feedback('', '早すぎました．丸が出てから' + (usesSwitch() ? '押して' : 'タッチして') + 'ください', RT_GAP_ERR);
+      feedback('', '早すぎました．丸が出てからタッチしてください', RT_GAP_ERR);
     } else if (state === 'stimulus') {
       clearTimeout(missTimer);
       const now = performance.now();
@@ -556,7 +564,7 @@ body.measuring .note { display: none; }
     clearAll(); state = 'done'; beep(520, 400);
     const s = stats(rt.rts);
     const label = rt.n > 1 ? '平均 ' : '';
-    addRecord({ type: 'rt', trials: rt.n, rts: rt.rts.slice(), mean: s.mean, median: s.median, best: s.best, flying: rt.flying, miss: rt.miss, input: usesSwitch() ? 'switch' : 'screen' });
+    addRecord({ type: 'rt', trials: rt.n, rts: rt.rts.slice(), mean: s.mean, median: s.median, best: s.best, flying: rt.flying, miss: rt.miss, input: inputUsed() });
     const wasPractice = mode === 'practice';
     afterFinish();
     // 全試行と平均を同じ単位（秒・小数2けた）で出す
@@ -572,21 +580,17 @@ body.measuring .note { display: none; }
   $('stage').addEventListener('pointerdown', (e) => {
     if (!e.isPrimary || e.target.closest('#stopBtn')) return;
     const type = currentType();
-    if (type === 'tap') {
-      if (state !== 'running' || !e.target.closest('#pad')) return;
-      e.preventDefault();
-      count += 1; $('count').textContent = String(count);
-      const pad = $('pad'); pad.classList.add('hit'); setTimeout(() => pad.classList.remove('hit'), 60);
-    } else if (usesSwitch()) {
-      return; // ボタン入力のときは画面へのタッチは数えない
-    } else if (type === 'alt') {
-      if (state !== 'running' || !e.target.closest('#pad')) return;
-      e.preventDefault();
-      const r = $('pad').getBoundingClientRect();
-      altHit(e.clientX < r.left + r.width / 2 ? 'L' : 'R', e.timeStamp);
-    } else if (state === 'waiting' || state === 'stimulus') {
-      e.preventDefault(); onRtTouch(e); // 反応時間は測定画面のどこをタッチしてもよい
+    if (type === 'rt') {
+      // 反応時間は測定画面のどこをタッチしてもよい
+      if (state === 'waiting' || state === 'stimulus') { e.preventDefault(); usedTouch = true; onRtTouch(e); }
+      return;
     }
+    if (state !== 'running' || !e.target.closest('#pad')) return;
+    e.preventDefault(); usedTouch = true;
+    if (type === 'alt') {
+      const side = sideAt(e.clientX, e.clientY);
+      if (side) altHit(side, e.timeStamp); else outCount += 1;
+    } else tapHit();
   });
   // ---- 外部ボタン（コネクトエールなど）：入力1＝スペース（左），入力2＝リターン（右） ----
   const keySide = (e) => (e.key === ' ' || e.code === 'Space' || e.key === 'Spacebar') ? 'L' : (e.key === 'Enter' ? 'R' : null);
@@ -595,10 +599,20 @@ body.measuring .note { display: none; }
     const side = keySide(e);
     if (!side || isTyping(e)) return;
     e.preventDefault(); // 画面のボタンが押されたりページが動いたりしないようにする
-    if (e.repeat || !usesSwitch()) return; // 押しっぱなしの連続入力は数えない
+    if (e.repeat) return; // 押しっぱなしの連続入力は数えない
     const type = currentType();
-    if (type === 'alt' && state === 'running') altHit(side, e.timeStamp);
-    else if (type === 'rt' && (state === 'waiting' || state === 'stimulus')) onRtTouch(e);
+    if (type === 'rt') {
+      if (state === 'waiting' || state === 'stimulus') { usedKey = true; onRtTouch(e); }
+    } else if (state === 'running') {
+      usedKey = true;
+      if (type === 'alt') altHit(side, e.timeStamp);
+      else {
+        // トントン：どちらのボタンでも1回．接点の震えによる二重カウントは除く
+        const now = performance.now(), t = (e.timeStamp > 0 && Math.abs(now - e.timeStamp) < 1000) ? e.timeStamp : now;
+        if (lastHit[side] && t - lastHit[side] < DEBOUNCE_MS) return;
+        lastHit[side] = t; tapHit();
+      }
+    }
   }, true);
   document.addEventListener('keyup', (e) => { if (keySide(e) && !isTyping(e)) e.preventDefault(); }, true);
   $('pad').addEventListener('click', (e) => e.preventDefault());
@@ -615,12 +629,16 @@ body.measuring .note { display: none; }
   $('resetBtn').addEventListener('click', () => resetRun());
   function selectTab(t) {
     tab = t;
-    $('tabTap').setAttribute('aria-selected', String(t === 'tap'));
+    // 検査を切り替えたら，まず練習から
+    mode = 'practice'; setPressed(['modePractice', 'modeMain'], 'modePractice');
     $('tabRt').setAttribute('aria-selected', String(t === 'rt'));
+    $('tabTap').setAttribute('aria-selected', String(t === 'tap'));
+    $('tabAlt').setAttribute('aria-selected', String(t === 'alt'));
     resetRun();
   }
   $('tabTap').addEventListener('click', () => selectTab('tap'));
   $('tabRt').addEventListener('click', () => selectTab('rt'));
+  $('tabAlt').addEventListener('click', () => selectTab('alt'));
   $('phasePre').addEventListener('click', () => { phase = '事前'; setPressed(['phasePre', 'phasePost'], 'phasePre'); resetRun(); });
   $('phasePost').addEventListener('click', () => { phase = '事後'; setPressed(['phasePre', 'phasePost'], 'phasePost'); resetRun(); });
   $('modePractice').addEventListener('click', () => { mode = 'practice'; setPressed(['modePractice', 'modeMain'], 'modePractice'); resetRun(); });
@@ -628,10 +646,6 @@ body.measuring .note { display: none; }
   function stepTrials(d) {
     settings.rtTrials = Math.min(10, Math.max(1, settings.rtTrials + d)); saveSettings(); resetRun();
   }
-  $('mAlt').addEventListener('click', () => { settings.tapMethod = 'alt'; saveSettings(); drawMine(); resetRun(); });
-  $('mFinger').addEventListener('click', () => { settings.tapMethod = 'tap'; saveSettings(); drawMine(); resetRun(); });
-  $('inSwitch').addEventListener('click', () => { settings.inputMethod = 'switch'; saveSettings(); resetRun(); });
-  $('inScreen').addEventListener('click', () => { settings.inputMethod = 'screen'; saveSettings(); resetRun(); });
   function nextPerson() {
     // 検査の順番は人によって前後するので，IDは自動で進めず空にして手で入れる
     $('pid').value = '';
@@ -655,12 +669,12 @@ body.measuring .note { display: none; }
     const d = new Date(iso);
     return d.getFullYear() + '/' + p2(d.getMonth() + 1) + '/' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + (withSec ? ':' + p2(d.getSeconds()) : '');
   }
-  const typeName = (r) => (r.type === 'rt' ? '反応時間' : r.type === 'alt' ? '左右トントン' : '指トントン');
-  const inputName = (r) => (r.input === 'switch' ? 'ボタン' : '画面'); // 前の版の記録は画面
+  const typeName = (r) => (r.type === 'rt' ? '反応時間' : r.type === 'alt' ? '左右トントン' : 'トントン');
+  const inputName = (r) => (r.input === 'both' ? '両方' : r.input === 'switch' ? 'ボタン' : '画面'); // 前の版の記録は画面
   const kindName = (r) => (r.kind === 'practice' ? '練習' : '本番'); // 最初の版の記録（区分なし）は本番
   function resultText(r) {
     if (r.type === 'rt') return (r.trials > 1 ? '平均 ' : '') + secText(r.mean) + '（' + r.trials + '回・' + inputName(r) + '）';
-    if (r.type === 'alt') return r.count + ' 回' + (r.sec && r.sec !== 10 ? '（' + r.sec + '秒）' : '') + '（' + inputName(r) + (r.same ? '・同じボタン' + r.same : '') + '）';
+    if (r.type === 'alt') return r.count + ' 回' + (r.sec && r.sec !== 10 ? '（' + r.sec + '秒）' : '') + '（' + inputName(r) + (r.same ? '・同じ側' + r.same : '') + (r.out ? '・はずれ' + r.out : '') + '）';
     return r.count + ' 回' + (r.sec && r.sec !== 10 ? '（' + r.sec + '秒）' : '');
   }
   const MAX_TRIALS = 10; // 試行回数の上限．CSVには試行1〜10の列を必ず作る（空欄は実施していない試行）
@@ -668,15 +682,15 @@ body.measuring .note { display: none; }
   function csv() {
     const esc = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
     const trialHead = Array.from({ length: MAX_TRIALS }, (_, i) => '試行' + (i + 1) + 'ms').join(',');
-    const head = 'ID,氏名,測定場所,時期,種目,区分,入力,回数,秒,同じボタン,試行数,平均ms,中央値ms,最速ms,' + trialHead + ',フライング,反応なし,日時,記録番号';
+    const head = 'ID,氏名,測定場所,時期,種目,区分,入力,回数,秒,同じボタン,試行数,平均ms,中央値ms,最速ms,' + trialHead + ',フライング,反応なし,日時,記録番号,はずれ';
     return [head].concat(records.map((r) => (r.type === 'rt'
-      ? [esc(r.id), esc(r.name), esc(r.place), r.phase, typeName(r), kindName(r), inputName(r), '', '', '', r.trials, r.mean, r.median, r.best].concat(trialCols(r), [r.flying, r.miss, fmt(r.at, true), r.uid])
-      : [esc(r.id), esc(r.name), esc(r.place), r.phase, typeName(r), kindName(r), inputName(r), r.count, r.sec, r.type === 'alt' ? (r.same || 0) : '', '', '', '', ''].concat(trialCols(r), ['', '', fmt(r.at, true), r.uid])
+      ? [esc(r.id), esc(r.name), esc(r.place), r.phase, typeName(r), kindName(r), inputName(r), '', '', '', r.trials, r.mean, r.median, r.best].concat(trialCols(r), [r.flying, r.miss, fmt(r.at, true), r.uid, ''])
+      : [esc(r.id), esc(r.name), esc(r.place), r.phase, typeName(r), kindName(r), inputName(r), r.count, r.sec, r.type === 'alt' ? (r.same || 0) : '', '', '', '', ''].concat(trialCols(r), ['', '', fmt(r.at, true), r.uid, r.type === 'alt' ? (r.out || 0) : ''])
     ).join(','))).join('\n');
   }
   // ---- この人の記録（記録用紙に書き写しやすい表示）と，測定済みの一覧 ----
   // 測定済みの一覧に出す検査：反応時間と，今選んでいるトントンのやり方
-  function statusTests() { return [['rt', '反応時間'], settings.tapMethod === 'alt' ? ['alt', '左右トントン'] : ['tap', '指トントン']]; }
+  function statusTests() { return [['rt', '反応時間'], ['tap', 'トントン'], ['alt', '左右トントン']]; }
   function latest(list) { return list.length ? list[list.length - 1] : null; }
   function drawMine() {
     const id = $('pid').value.trim();
@@ -697,7 +711,7 @@ body.measuring .note { display: none; }
     $('mine').hidden = !id || mine.length === 0;
     $('mineId').textContent = id;
     const body = $('mineBody'); body.textContent = '';
-    ['事前', '事後'].forEach((ph) => [['rt', '反応時間'], ['alt', '左右トントン'], ['tap', '指トントン']].forEach(([t, nm]) => {
+    ['事前', '事後'].forEach((ph) => [['rt', '反応時間'], ['tap', 'トントン'], ['alt', '左右トントン']].forEach(([t, nm]) => {
       const set = mine.filter((r) => r.phase === ph && r.type === t);
       if (!set.length) return;
       const mains = set.filter((r) => r.kind !== 'practice'), pr = latest(set.filter((r) => r.kind === 'practice')), mn = latest(mains);
@@ -705,7 +719,7 @@ body.measuring .note { display: none; }
       const h = document.createElement('div'); h.className = 'mhead'; h.textContent = ph + '・' + nm; row.appendChild(h);
       const v = document.createElement('div'); v.className = 'mval';
       const fmtRt = (r) => (r.trials > 1 ? '平均 ' : '') + secText(r.mean) + (r.trials > 1 ? '（' + r.rts.map((x, i) => (i + 1) + '回目 ' + secText(x)).join('／') + '）' : '');
-      const fmtTap = (r) => r.count + '回' + (r.sec !== 10 ? '（' + r.sec + '秒）' : '') + (r.type === 'alt' && r.same ? '（同じボタン' + r.same + '）' : '');
+      const fmtTap = (r) => r.count + '回' + (r.sec !== 10 ? '（' + r.sec + '秒）' : '') + (r.type === 'alt' && r.same ? '（同じ側' + r.same + '）' : '') + (r.type === 'alt' && r.out ? '（はずれ' + r.out + '）' : '');
       const f = t === 'rt' ? fmtRt : fmtTap;
       if (mn) { const b = document.createElement('b'); b.textContent = '本番　' + f(mn); v.appendChild(b); }
       if (pr) { v.appendChild(document.createElement('br')); v.appendChild(document.createTextNode('練習　' + f(pr))); }
@@ -781,6 +795,7 @@ body.measuring .note { display: none; }
       appVersion: APP_VERSION,
       inputMethod: inputName(r),
       sameButton: r.type === 'alt' ? (r.same || 0) : null,
+      outside: r.type === 'alt' ? (r.out || 0) : null,
       ...Object.fromEntries(trialCols(r).map((v, i) => ['rt' + (i + 1), v === '' ? null : v]))
     };
   }

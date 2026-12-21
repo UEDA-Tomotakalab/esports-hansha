@@ -1,5 +1,5 @@
 // ネットなしで起動するためのキャッシュ．内容を更新したら CACHE の番号を上げる
-const CACHE = 'sokutei-v1.9';
+const CACHE = 'sokutei-v2.1';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 const OPT = { ignoreSearch: true, ignoreVary: true };
 
